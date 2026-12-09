@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1220">
+<title>KalkuMat</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{--bg:#0f1220;--kartu:#1c2238;--garis:#2c3552;--teks:#e8ebf7;--redup:#9aa3c4;
+        --hijau:#5ee6c5;--kuning:#ffc857;--merah:#ff7a90;--biru:#7aa8ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--teks);font-family:system-ui,sans-serif;line-height:1.5}
+  header,main{max-width:640px;margin:auto;padding:0 16px}
+  header{padding-top:16px}
+  h1{margin:0;font-size:24px}
+  header p{margin:2px 0 12px;color:var(--redup);font-size:14px}
+  nav{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 10px;max-width:640px;margin:auto}
+  nav button{flex:none;background:var(--kartu);color:var(--redup);border:1px solid var(--garis);
+             border-radius:20px;padding:8px 14px;font-size:15px;cursor:pointer}
+  nav button.aktif{color:var(--bg);background:var(--hijau);border-color:var(--hijau);font-weight:600}
+  section{display:none;padding-bottom:40px}
+  section.aktif{display:block}
+  label{display:block;margin:14px 0 4px;color:var(--redup);font-size:14px}
+  input,select,textarea{width:100%;background:var(--kartu);color:var(--teks);border:1px solid var(--garis);
+             border-radius:10px;padding:10px 12px;font-size:17px;font-family:inherit}
+  textarea{font-family:ui-monospace,Consolas,monospace;resize:vertical}
+  .baris{display:flex;gap:8px}.baris>div{flex:1}
+  button.utama{width:100%;margin-top:14px;padding:12px;font-size:17px;font-weight:600;border:0;
+               border-radius:10px;background:var(--hijau);color:var(--bg);cursor:pointer}
+  .prev{min-height:48px;margin-top:8px;padding:10px 12px;background:var(--kartu);border-radius:10px;
+        font-size:22px;border:1px dashed var(--garis)}
+  .kbd{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+  .kbd button{padding:12px 0;font-size:19px;background:var(--kartu);color:var(--teks);
+              border:1px solid var(--garis);border-radius:10px;cursor:pointer}
+  .kbd button.op{color:var(--kuning)}.kbd button.sama{background:var(--biru);color:var(--bg);font-weight:700}
+  .hasil{margin-top:18px}
+  .hasil ol,.hasil ul{padding-left:22px}
+  .hasil li{margin:8px 0;font-size:18px}
+  .kotak{padding:12px 14px;border-radius:10px;margin:12px 0;font-size:17px}
+  .benar{background:#12362f;border:1px solid var(--hijau)}
+  .salah{background:#3a1822;border:1px solid var(--merah)}
+  .info{background:var(--kartu);border:1px solid var(--garis)}
+  .err{color:var(--merah);margin-top:14px}
+  .step{margin:12px 0}.step .lbl{color:var(--kuning);font-size:15px;margin-bottom:4px}
+  table.mx{border-left:2px solid var(--teks);border-right:2px solid var(--teks);border-radius:8px;
+           border-collapse:collapse;margin:4px 0}
+  table.mx td{padding:4px 10px;text-align:right;font-family:ui-monospace,Consolas,monospace}
+  table.mx td.sep{border-left:1px dashed var(--redup)}
+  table.tb{border-collapse:collapse;width:100%;font-size:15px}
+  table.tb th,table.tb td{border-bottom:1px solid var(--garis);padding:4px 6px;text-align:right}
+  .kecil{color:var(--redup);font-size:14px}
+  .tebal{font-weight:700;color:var(--hijau)}
+</style>
+</head>
+<body>
+<header>
+  <h1>KalkuMat</h1>
+  <p>Cek jawabanmu dan lihat langkahnya. Jalan tanpa internet.</p>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<!-- ====== HITUNG ====== -->
+<section id="t-hitung">
+  <label for="h-soal">Soal</label>
+  <input id="h-soal" placeholder="Contoh: 2^3+√16×(5−2)" autocomplete="off">
+  <div class="prev" id="h-prev"></div>
+  <div class="kbd" id="h-kbd"></div>
+  <label for="h-jwb">Jawabanku (boleh dikosongkan)</label>
+  <input id="h-jwb" placeholder="Contoh: 20" autocomplete="off">
+  <button class="utama" id="h-go">Hitung</button>
+  <div class="hasil" id="h-out"></div>
+</section>
+
+<!-- ====== ALJABAR LINEAR ====== -->
+<section id="t-linear">
+  <label for="a-op">Operasi</label>
+  <select id="a-op">
+    <option value="det">Determinan</option>
+    <option value="inv">Invers</option>
+    <option value="rref">Eselon baris tereduksi dan rank</option>
+    <option value="spl">Sistem persamaan linear [A | b]</option>
+    <option value="trans">Transpos</option>
+    <option value="tambah">A + B</option>
+    <option value="kali">A × B</option>
+  </select>
+  <label for="a-A" id="a-Albl">Matriks A</label>
+  <textarea id="a-A" rows="4">2 1 3
+0 -1 4
+1 2 5</textarea>
+  <div id="a-Bbox" style="display:none">
+    <label for="a-B">Matriks B</label>
+    <textarea id="a-B" rows="4">1 0 2
+3 1 0
+0 2 1</textarea>
+  </div>
+  <p class="kecil">Satu baris matriks per baris. Pisahkan angka dengan spasi. Boleh pecahan (1/2) dan desimal pakai titik (0.5).</p>
+  <div id="a-jbox">
+    <label for="a-jwb">Jawabanku untuk determinan (boleh dikosongkan)</label>
+    <input id="a-jwb" autocomplete="off">
+  </div>
+  <button class="utama" id="a-go">Hitung</button>
+  <div class="hasil" id="a-out"></div>
+</section>
+
+<!-- ====== KALKULUS ====== -->
+<section id="t-kalkulus">
+  <label for="k-mode">Jenis soal</label>
+  <select id="k-mode">
+    <option value="turunan">Turunan</option>
+    <option value="tak">Integral tak tentu</option>
+    <option value="tentu">Integral tentu</option>
+  </select>
+  <label for="k-f" id="k-flbl">f(x)</label>
+  <input id="k-f" value="3x^2+2x+1" autocomplete="off">
+  <div class="baris" id="k-batas" style="display:none">
+    <div><label for="k-a">Batas bawah (a)</label><input id="k-a" value="0" autocomplete="off"></div>
+    <div><label for="k-b">Batas atas (b)</label><input id="k-b" value="2" autocomplete="off"></div>
+  </div>
+  <label for="k-jwb">Jawabanku (boleh dikosongkan)</label>
+  <input id="k-jwb" placeholder="Contoh: x^3+x^2+x+C" autocomplete="off">
+  <p class="kecil">Tulis: x^2, 2x, sin(x), cos(x), e^x, ln(x), sqrt(x), abs(x), pi. Pangkat yang lebih dari satu simbol pakai kurung, misalnya e^(2x). Langkah otomatis tersedia untuk bentuk pangkat, sin, cos, e^x, dan 1/x. Pengecekan jawaban bisa untuk bentuk yang lebih luas.</p>
+  <button class="utama" id="k-go">Hitung</button>
+  <div class="hasil" id="k-out"></div>
+</section>
+
+<!-- ====== GEOMETRI ====== -->
+<section id="t-geo">
+  <label for="g-bangun">Bangun</label>
+  <select id="g-bangun"></select>
+  <div id="g-in"></div>
+  <label for="g-jwb">Jawabanku (boleh dikosongkan)</label>
+  <input id="g-jwb" autocomplete="off">
+  <button class="utama" id="g-go">Hitung</button>
+  <div class="hasil" id="g-out"></div>
+</section>
+
+<!-- ====== STATISTIKA ====== -->
+<section id="t-stat">
+  <label for="s-data">Data (pisahkan dengan spasi, koma, atau baris baru)</label>
+  <textarea id="s-data" rows="3">70 85 90 65 85 100 75</textarea>
+  <label for="s-jwb">Jawabanku (boleh dikosongkan)</label>
+  <input id="s-jwb" placeholder="Contoh: rata-rata = 81.43" autocomplete="off">
+  <button class="utama" id="s-go">Hitung</button>
+  <div class="hasil" id="s-out"></div>
+</section>
+
+</main>
+
+<script>
+// =====================================================================
+// PEMBANTU UMUM
+// =====================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const sup = s => '<sup>' + s + '</sup>';
+
+function num(v){
+  if (!Number.isFinite(v)) return String(v);
+  if (Object.is(v, -0)) v = 0;
+  let s = String(Number(v.toPrecision(10)));
+  s = s.replace(/e([+-]?)(\d+)/, (m, sg, d) => '×10' + sup((sg === '-' ? '−' : '') + d));
+  return s.replace(/^-/, '−');
+}
+
+// ---------- Pecahan (supaya hasil matriks tepat, bukan pembulatan) ----------
+const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+class Fr {
+  constructor(n, d = 1){
+    if (d === 0) throw Error('Pembagian dengan nol');
+    if (d < 0){ n = -n; d = -d; }
+    const g = gcd(Math.abs(n), d) || 1;
+    this.n = n / g; this.d = d / g;
+    if (!Number.isSafeInteger(this.n) || !Number.isSafeInteger(this.d)) throw Error('Angkanya terlalu besar');
+  }
+  add(o){ return new Fr(this.n*o.d + o.n*this.d, this.d*o.d); }
+  sub(o){ return new Fr(this.n*o.d - o.n*this.d, this.d*o.d); }
+  mul(o){ return new Fr(this.n*o.n, this.d*o.d); }
+  div(o){ return new Fr(this.n*o.d, this.d*o.n); }
+  neg(){ return new Fr(-this.n, this.d); }
+  abs(){ return new Fr(Math.abs(this.n), this.d); }
+  isZero(){ return this.n === 0; }
+  eq(o){ o = o instanceof Fr ? o : new Fr(o); return this.n === o.n && this.d === o.d; }
+  val(){ return this.n / this.d; }
+  toString(){
+    const t = this.d === 1 ? String(Math.abs(this.n)) : Math.abs(this.n) + '/' + this.d;
+    return (this.n < 0 ? '−' : '') + t;
+  }
+}
+function parseFr(s){
+  s = String(s).trim().replace(/−/g, '-').replace(/,/g, '.');
+  let m;
+  if ((m = s.match(/^(-?\d+)\/(\d+)$/))) return new Fr(+m[1], +m[2]);
+  if ((m = s.match(/^(-?)(\d*)(?:\.(\d+))?$/)) && (m[2] || m[3])){
+    const dec = m[3] || '';
+    const n = Number((m[2] || '0') + dec);
+    return new Fr(m[1] ? -n : n, Math.pow(10, dec.length));
+  }
+  throw Error('"' + s + '" bukan angka');
+}
+
+// ---------- Pembaca rumus ber-x (untuk pengecekan numerik) ----------
+function fx(teks){
+  const s = String(teks).replace(/\s+/g, '').replace(/,/g, '.').replace(/−/g, '-')
+    .replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi').replace(/√/g, 'sqrt')
+    .replace(/\*\*/g, '^').toLowerCase();
+  if (!s) throw Error('Masih kosong');
+  const t = s.match(/\d+\.?\d*|\.\d+|asin|acos|atan|sin|cos|tan|ln|log|exp|sqrt|abs|pi|e|x|[-+*\/^()]/g) || [];
+  if (t.join('') !== s) throw Error('Ada karakter yang tidak dikenal. Pakai x, + − × ÷ ^, sin, cos, tan, ln, sqrt, abs, pi, e');
+  const F = {sin:Math.sin, cos:Math.cos, tan:Math.tan, asin:Math.asin, acos:Math.acos, atan:Math.atan,
+             ln:Math.log, log:Math.log10, exp:Math.exp, sqrt:Math.sqrt, abs:Math.abs};
+  let i = 0;
+  const ekspresi = () => {
+    let a = suku();
+    while (t[i] === '+' || t[i] === '-'){
+      const o = t[i++], b = suku(), p = a;
+      a = o === '+' ? (x => p(x) + b(x)) : (x => p(x) - b(x));
+    }
+    return a;
+  };
+  const suku = () => {
+    let a = unary();
+    for (;;){
+      const k = t[i];
+      if (k === '*' || k === '/'){
+        i++; const b = unary(), p = a;
+        a = k === '*' ? (x => p(x) * b(x)) : (x => p(x) / b(x));
+      } else if (k === '(' || k === 'x' || k === 'pi' || k === 'e' || (k && F[k])){
+        const b = unary(), p = a; a = x => p(x) * b(x);
+      } else return a;
+    }
+  };
+  const unary = () => {
+    if (t[i] === '-'){ i++; const a = unary(); return x => -a(x); }
+    if (t[i] === '+'){ i++; return unary(); }
+    return pangkat();
+  };
+  const pangkat = () => {
+    const a = atom();
+    if (t[i] === '^'){ i++; const b = unary(); return x => Math.pow(a(x), b(x)); }
+    return a;
+  };
+  const atom = () => {
+    const k = t[i++];
+    if (k === '('){
+      const a = ekspresi();
+      if (t[i++] !== ')') throw Error('Kurung belum ditutup');
+      return a;
+    }
+    if (k === 'x') return x => x;
+    if (k === 'pi') return () => Math.PI;
+    if (k === 'e') return () => Math.E;
+    if (k && /^[\d.]/.test(k)){ const v = Number(k); return () => v; }
+    if (k && F[k]){ const f = F[k], a = atom(); return x => f(a(x)); }
+    throw Error('Penulisannya belum lengkap');
+  };
+  const hasil = ekspresi();
+  if (i < t.length) throw Error('Cek lagi penulisannya (ada kurung atau tanda yang berlebih)');
+  return hasil;
+}
+const evalAngka = teks => fx(teks)(0);
+
+// ---------- Kotak hasil ----------
+const kotak = (kelas, isi) => '<div class="kotak ' + kelas + '">' + isi + '</div>';
+const galat = e => '<div class="err">' + esc(e.message || e) + '</div>';
+
+// Bandingkan jawaban pengguna (angka) dengan beberapa kandidat hasil
+function cekAngka(teks, kandidat){
+  let u;
+  try { u = evalAngka(teks); } catch (e) { return kotak('salah', 'Jawabanmu belum bisa dibaca: ' + esc(e.message)); }
+  if (!Number.isFinite(u)) return kotak('salah', 'Jawabanmu bukan angka yang valid.');
+  const dec = ((String(teks).replace(',', '.').match(/\.(\d+)/) || [])[1] || '').length;
+  for (const k of kandidat){
+    const b = k.v;
+    if (Math.abs(u - b) <= 1e-9 * Math.max(1, Math.abs(b)))
+      return kotak('benar', '<b>Benar.</b> Jawabanmu sama dengan ' + k.label + ' (' + num(b) + ').');
+    if (dec > 0 && Math.abs(u - b) <= 0.5 * Math.pow(10, -dec) + 1e-12)
+      return kotak('benar', '<b>Benar (dibulatkan).</b> Cocok dengan ' + k.label + ' (' + num(b) + ').');
+  }
+  return kotak('salah', '<b>Belum cocok.</b> Jawabanmu: ' + num(u) + '. Hasil hitungan: ' +
+    kandidat.map(k => k.label + ' = ' + num(k.v)).join('; ') + '. Cek lagi langkahnya.');
+}
+
+// =====================================================================
+// 1. HITUNG (kalkulator langkah demi langkah)
+// =====================================================================
+function pecah(s){
+  s = s.replace(/\s+/g, '').replace(/,/g, '.').replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−');
+  const t = s.match(/\d+(\.\d+)?|[+−×÷^!()√πe]/g) || [];
+  if (t.join('') !== s) throw Error('Ada karakter yang tidak dikenal');
+  return t;
+}
+function urai(t){
+  let i = 0;
+  const bin = (op, a, b) => ({op, a, b});
+  function jumlah(){ let x = kali(); while (t[i] === '+' || t[i] === '−') x = bin(t[i++], x, kali()); return x; }
+  function kali(){
+    let x = tanda();
+    for (;;){
+      if (t[i] === '×' || t[i] === '÷') x = bin(t[i++], x, tanda());
+      else if (['(', '√', 'π', 'e'].includes(t[i])) x = bin('×', x, tanda());
+      else return x;
+    }
+  }
+  function tanda(){ if (t[i] === '−'){ i++; return {op:'neg', a:tanda()}; } return pangkat(); }
+  function pangkat(){ const x = akhiran(); if (t[i] === '^'){ i++; return bin('^', x, tanda()); } return x; }
+  function akhiran(){ let x = dasar(); while (t[i] === '!'){ i++; x = {op:'!', a:x}; } return x; }
+  function dasar(){
+    const k = t[i++];
+    if (k === '('){ const x = jumlah(); if (t[i++] !== ')') throw Error('Kurung belum ditutup'); return x; }
+    if (k === '√') return {op:'√', a:akhiran()};
+    if (k === 'π') return {op:'num', v:Math.PI, s:'π'};
+    if (k === 'e') return {op:'num', v:Math.E, s:'e'};
+    if (/^\d/.test(k || '')) return {op:'num', v:Number(k)};
+    throw Error('Soal belum lengkap');
+  }
+  const hasil = jumlah();
+  if (i < t.length) throw Error('Cek lagi penulisan soalnya');
+  return hasil;
+}
+const tingkat = {'+':1,'−':1,'×':2,'÷':2,neg:3,'^':4,'√':5,'!':6,num:7};
+function tulis(n, min = 0){
+  let h, p = tingkat[n.op];
+  if (n.op === 'num'){ h = n.s || num(n.v); if (n.v < 0) p = 3; }
+  else if (n.op === 'neg') h = '−' + tulis(n.a, 4);
+  else if (n.op === '√') h = '√' + tulis(n.a, 6);
+  else if (n.op === '!') h = tulis(n.a, 6) + '!';
+  else if (n.op === '^') h = tulis(n.a, 5) + sup(tulis(n.b));
+  else h = tulis(n.a, p) + ' ' + n.op + ' ' + tulis(n.b, p + 1);
+  return p < min ? '(' + h + ')' : h;
+}
+function hitung(op, a, b){
+  let r;
+  if (op === '+') r = a + b;
+  if (op === '−') r = a - b;
+  if (op === '×') r = a * b;
+  if (op === '÷'){ if (b === 0) throw Error('Tidak bisa dibagi nol'); r = a / b; }
+  if (op === '^') r = Math.pow(a, b);
+  if (op === 'neg') r = -a;
+  if (op === '√'){ if (a < 0) throw Error('Akar bilangan negatif bukan bilangan real'); r = Math.sqrt(a); }
+  if (op === '!'){
+    if (a < 0 || !Number.isInteger(a)) throw Error('Faktorial hanya untuk bilangan cacah');
+    if (a > 170) throw Error('Angka faktorial terlalu besar');
+    r = 1; for (let k = 2; k <= a; k++) r *= k;
+  }
+  if (!Number.isFinite(r)) throw Error('Hasilnya tidak terdefinisi atau terlalu besar');
+  return r;
+}
+function satuLangkah(n){
+  if (n.a.op !== 'num') return {...n, a: satuLangkah(n.a)};
+  if (n.b && n.b.op !== 'num') return {...n, b: satuLangkah(n.b)};
+  return {op:'num', v: hitung(n.op, n.a.v, n.b && n.b.v)};
+}
+function selesaikan(teks){
+  let n = urai(pecah(teks));
+  const daftar = [tulis(n)];
+  while (n.op !== 'num'){
+    n = satuLangkah(n);
+    if (tulis(n) !== daftar[daftar.length - 1]) daftar.push(tulis(n));
+  }
+  if (n.s) daftar.push(num(n.v));
+  return {daftar, nilai: n.v};
+}
+
+// =====================================================================
+// 2. ALJABAR LINEAR
+// =====================================================================
+const klon = M => M.map(r => r.slice());
+function parseMatriks(teks, nama){
+  const M = String(teks).trim().split(/\n|;/).map(r => r.trim()).filter(Boolean)
+    .map(r => r.split(/[\s,]+/).filter(Boolean).map(parseFr));
+  if (!M.length) throw Error('Matriks ' + nama + ' masih kosong');
+  if (M.some(r => r.length !== M[0].length)) throw Error('Banyak angka tiap baris di matriks ' + nama + ' harus sama');
+  if (M.length > 8 || M[0].length > 8) throw Error('Ukuran maksimal 8 × 8');
+  return M;
+}
+function mxHTML(M, sep = -1){
+  return '<table class="mx">' + M.map(r => '<tr>' + r.map((x, j) =>
+    '<td' + (j === sep + 1 && sep >= 0 ? ' class="sep"' : '') + '>' + x + '</td>').join('') + '</tr>').join('') + '</table>';
+}
+const langkahHTML = (lbl, M, sep = -1) =>
+  '<div class="step"><div class="lbl">' + lbl + '</div>' + mxHTML(M, sep) + '</div>';
+const opLabel = (i, k, r) => {
+  const ka = k.abs(); const m = ka.eq(1) ? '' : ka + ' × ';
+  return 'B' + (i + 1) + ' ← B' + (i + 1) + ' ' + (k.n < 0 ? '+' : '−') + ' ' + m + 'B' + (r + 1);
+};
+
+// Gauss-Jordan; mengubah M di tempat, kembalikan kolom pivot
+function rref(M, nPiv, steps){
+  const R = M.length; let r = 0; const piv = [];
+  for (let c = 0; c < nPiv && r < R; c++){
+    let p = -1;
+    for (let i = r; i < R; i++) if (!M[i][c].isZero()){ p = i; break; }
+    if (p < 0) continue;
+    if (p !== r){ [M[p], M[r]] = [M[r], M[p]]; steps.push(['Tukar B' + (r+1) + ' dan B' + (p+1), klon(M)]); }
+    const pv = M[r][c];
+    if (!pv.eq(1)){ M[r] = M[r].map(x => x.div(pv)); steps.push(['B' + (r+1) + ' ← B' + (r+1) + ' ÷ ' + pv, klon(M)]); }
+    for (let i = 0; i < R; i++) if (i !== r && !M[i][c].isZero()){
+      const k = M[i][c];
+      M[i] = M[i].map((x, j) => x.sub(k.mul(M[r][j])));
+      steps.push([opLabel(i, k, r), klon(M)]);
+    }
+    piv.push(c); r++;
+  }
+  return piv;
+}
+function detElim(A){
+  const M = klon(A), n = M.length, st = []; let det = new Fr(1);
+  for (let c = 0; c < n; c++){
+    let p = -1;
+    for (let i = c; i < n; i++) if (!M[i][c].isZero()){ p = i; break; }
+    if (p < 0) return {det: new Fr(0), st};
+    if (p !== c){ [M[p], M[c]] = [M[c], M[p]]; det = det.neg(); st.push(['Tukar B' + (c+1) + ' dan B' + (p+1) + ' (tanda determinan berganti)', klon(M)]); }
+    for (let i = c + 1; i < n; i++) if (!M[i][c].isZero()){
+      const k = M[i][c].div(M[c][c]);
+      M[i] = M[i].map((x, j) => x.sub(k.mul(M[c][j])));
+      st.push([opLabel(i, k, c), klon(M)]);
+    }
+    det = det.mul(M[c][c]);
+  }
+  return {det, st, segitiga: M};
+}
+const kur = x => x.n < 0 ? '(' + x + ')' : String(x);
+
+function aljabarLinear(op, tA, tB, jwb){
+  const A = parseMatriks(tA, 'A'); const R = A.length, C = A[0].length;
+  const kuadrat = () => { if (R !== C) throw Error('Matriks harus persegi (banyak baris = banyak kolom)'); };
+  let h = '';
+  if (op === 'det'){
+    kuadrat();
+    h += '<div class="step"><div class="lbl">Matriks A</div>' + mxHTML(A) + '</div><ol>';
+    if (R === 1) h += '<li>det(A) = ' + A[0][0] + '</li>';
+    else if (R === 2){
+      const [[a, b], [c, d]] = A;
+      h += '<li>det(A) = a·d − b·c</li><li>= ' + kur(a) + '·' + kur(d) + ' − ' + kur(b) + '·' + kur(c) + '</li>';
+    } else if (R === 3){
+      const m = A;
+      h += '<li>Aturan Sarrus: a₁₁a₂₂a₃₃ + a₁₂a₂₃a₃₁ + a₁₃a₂₁a₃₂ − a₁₃a₂₂a₃₁ − a₁₁a₂₃a₃₂ − a₁₂a₂₁a₃₃</li>' +
+           '<li>= ' + kur(m[0][0]) + '·' + kur(m[1][1]) + '·' + kur(m[2][2]) + ' + ' + kur(m[0][1]) + '·' + kur(m[1][2]) + '·' + kur(m[2][0]) +
+           ' + ' + kur(m[0][2]) + '·' + kur(m[1][0]) + '·' + kur(m[2][1]) + ' − ' + kur(m[0][2]) + '·' + kur(m[1][1]) + '·' + kur(m[2][0]) +
+           ' − ' + kur(m[0][0]) + '·' + kur(m[1][2]) + '·' + kur(m[2][1]) + ' − ' + kur(m[0][1]) + '·' + kur(m[1][0]) + '·' + kur(m[2][2]) + '</li>';
+    }
+    h += '</ol>';
+    const {det, st} = detElim(A);
+    if (R > 3){
+      h += '<p class="kecil">Dihitung dengan eliminasi baris. Determinan = hasil kali diagonal segitiga atas, dikali −1 untuk setiap penukaran baris.</p>';
+      st.forEach(s => h += langkahHTML(s[0], s[1]));
+    }
+    h += kotak('info', 'det(A) = <span class="tebal">' + det + '</span>' + (det.isZero() ? '<br>Karena det = 0, matriks tidak punya invers (singular).' : ''));
+    if (jwb) h += cekAngka(jwb, [{label: 'det(A)', v: det.val()}]);
+    return h;
+  }
+  if (op === 'inv'){
+    kuadrat();
+    const aug = A.map((r, i) => r.concat(A.map((_, j) => new Fr(i === j ? 1 : 0))));
+    h += langkahHTML('Matriks diperbesar [A | I]', aug, C - 1);
+    const st = [], piv = rref(aug, C, st);
+    st.slice(0, 40).forEach(s => h += langkahHTML(s[0], s[1], C - 1));
+    if (st.length > 40) h += '<p class="kecil">(Langkah berikutnya tidak ditampilkan semua.)</p>';
+    if (piv.length < C) return h + kotak('salah', 'Matriks tidak punya invers karena determinannya 0 (rank = ' + piv.length + ' &lt; ' + C + ').');
+    return h + kotak('info', 'Bagian kanan adalah A<sup>−1</sup>:' + mxHTML(aug.map(r => r.slice(C))));
+  }
+  if (op === 'rref'){
+    const M = klon(A); const st = [], piv = rref(M, C, st);
+    h += langkahHTML('Matriks awal', A);
+    st.slice(0, 40).forEach(s => h += langkahHTML(s[0], s[1]));
+    return h + kotak('info', 'Bentuk eselon baris tereduksi:' + mxHTML(M) + 'Rank = <span class="tebal">' + piv.length + '</span>');
+  }
+  if (op === 'spl'){
+    if (C < 2) throw Error('Isi matriks gabungan [A | b], minimal 2 kolom');
+    const M = klon(A); const st = [], piv = rref(M, C - 1, st);
+    h += langkahHTML('Matriks gabungan [A | b]', A, C - 2);
+    st.slice(0, 40).forEach(s => h += langkahHTML(s[0], s[1], C - 2));
+    const tidakAda = M.some(r => r.slice(0, C - 1).every(x => x.isZero()) && !r[C - 1].isZero());
+    if (tidakAda) return h + kotak('salah', 'Sistem <b>tidak punya solusi</b> (ada baris 0 = bilangan tak nol).');
+    if (piv.length < C - 1){
+      const bebas = []; for (let j = 0; j < C - 1; j++) if (!piv.includes(j)) bebas.push('x' + (j + 1));
+      return h + kotak('info', 'Sistem punya <b>tak hingga banyak solusi</b>. Variabel bebas: ' + bebas.join(', ') + '.');
+    }
+    return h + kotak('benar', 'Solusi tunggal: ' + M.slice(0, C - 1).map((r, i) => 'x' + (i + 1) + ' = <b>' + r[C - 1] + '</b>').join(', '));
+  }
+  if (op === 'trans'){
+    const T = A[0].map((_, j) => A.map(r => r[j]));
+    return langkahHTML('A', A) + langkahHTML('A<sup>T</sup> (baris jadi kolom)', T);
+  }
+  const B = parseMatriks(tB, 'B');
+  if (op === 'tambah'){
+    if (R !== B.length || C !== B[0].length) throw Error('Ukuran A dan B harus sama');
+    return langkahHTML('A', A) + langkahHTML('B', B) + langkahHTML('A + B', A.map((r, i) => r.map((x, j) => x.add(B[i][j]))));
+  }
+  if (op === 'kali'){
+    if (C !== B.length) throw Error('Banyak kolom A (' + C + ') harus sama dengan banyak baris B (' + B.length + ')');
+    const P = A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s.add(x.mul(B[k][j])), new Fr(0))));
+    h = langkahHTML('A', A) + langkahHTML('B', B);
+    h += '<p class="kecil">Contoh unsur pertama: c₁₁ = ' + A[0].map((x, k) => kur(x) + '·' + kur(B[k][0])).join(' + ') + ' = ' + P[0][0] + '</p>';
+    return h + langkahHTML('A × B', P);
+  }
+}
+
+// =====================================================================
+// 3. KALKULUS
+// =====================================================================
+class BentukTakDidukung extends Error {}
+function sukuSimbolik(teks){
+  const s = String(teks).replace(/\s+/g, '').replace(/−/g, '-').replace(/×/g, '*').replace(/,/g, '.')
+    .replace(/\*\*/g, '^').toLowerCase().replace(/ln\|x\|/g, 'ln(x)');
+  if (!s) throw Error('Masih kosong');
+  const bag = []; let d = 0, cur = '';
+  for (const ch of s){
+    if (d === 0 && (ch === '+' || ch === '-') && cur !== '' && !/\^$/.test(cur)){ bag.push(cur); cur = ''; }
+    if (ch === '(') d++;
+    if (ch === ')') d--;
+    cur += ch;
+  }
+  if (cur) bag.push(cur);
+  return bag.map(b => {
+    const m = b.match(/^([+-]?)(\d+\.?\d*(?:\/\d+)?|\.\d+)?\*?(.*)$/);
+    let c = m[2] === undefined ? new Fr(1) : parseFr(m[2]);
+    if (m[1] === '-') c = c.neg();
+    let body = m[3], mm;
+    const dv = body.match(/^(.+)\/(\d+\.?\d*)$/);
+    if (dv){ body = dv[1]; c = c.div(parseFr(dv[2])); }
+    if (body === ''){
+      if (m[2] === undefined) throw new BentukTakDidukung();
+      return {c, kind:'pow', p: new Fr(0)};
+    }
+    if (body === 'x') return {c, kind:'pow', p: new Fr(1)};
+    if ((mm = body.match(/^x\^\(?(-?\d+\.?\d*(?:\/\d+)?)\)?$/))) return {c, kind:'pow', p: parseFr(mm[1])};
+    if (body === '/x') return {c, kind:'pow', p: new Fr(-1)};
+    if ((mm = body.match(/^\/x\^\(?(\d+\.?\d*(?:\/\d+)?)\)?$/))) return {c, kind:'pow', p: parseFr(mm[1]).neg()};
+    if (/^sin\(?x\)?$/.test(body)) return {c, kind:'sin'};
+    if (/^cos\(?x\)?$/.test(body)) return {c, kind:'cos'};
+    if (/^(e\^\(?x\)?|exp\(x\))$/.test(body)) return {c, kind:'exp'};
+    throw new BentukTakDidukung();
+  });
+}
+function gabung(terms){
+  const peta = new Map();
+  terms.forEach(t => {
+    const k = t.kind + (t.kind === 'pow' ? t.p.toString() : '');
+    if (peta.has(k)) peta.get(k).c = peta.get(k).c.add(t.c); else peta.set(k, {...t});
+  });
+  return [...peta.values()].filter(t => !t.c.isZero());
+}
+function variabel(t){
+  if (t.kind === 'pow'){
+    if (t.p.isZero()) return '';
+    return t.p.eq(1) ? 'x' : 'x' + sup(t.p);
+  }
+  return {sin:'sin x', cos:'cos x', exp:'e' + sup('x'), ln:'ln|x|'}[t.kind];
+}
+function fmtSuku(t, pertama){
+  const v = variabel(t), a = t.c.abs();
+  let s;
+  if (t.kind === 'pow' && t.p.eq(-1)) s = a.d === 1 ? a.n + '/x' : a.n + '/(' + a.d + 'x)';
+  else if (v === '') s = String(a);
+  else {
+    const spasi = /^[a-z]/.test(v) && v[0] !== 'x' ? ' ' : '';
+    s = (a.n === 1 ? '' : a.n + spasi) + (a.n === 1 && spasi ? '' : '') + v + (a.d === 1 ? '' : '/' + a.d);
+  }
+  if (pertama) return (t.c.n < 0 ? '−' : '') + s;
+  return (t.c.n < 0 ? ' − ' : ' + ') + s;
+}
+const fmtSemua = terms => terms.length ? terms.map((t, i) => fmtSuku(t, i === 0)).join('') : '0';
+const evalSuku = (terms, x) => terms.reduce((s, t) => s + t.c.val() * (
+  t.kind === 'pow' ? Math.pow(x, t.p.val()) : t.kind === 'sin' ? Math.sin(x) : t.kind === 'cos' ? Math.cos(x) :
+  t.kind === 'exp' ? Math.exp(x) : Math.log(Math.abs(x))), 0);
+
+function turunSuku(t){
+  if (t.kind === 'pow'){
+    if (t.p.isZero()) return [];
+    return [{c: t.c.mul(t.p), kind:'pow', p: t.p.sub(new Fr(1))}];
+  }
+  if (t.kind === 'sin') return [{c: t.c, kind:'cos'}];
+  if (t.kind === 'cos') return [{c: t.c.neg(), kind:'sin'}];
+  return [{c: t.c, kind:'exp'}];
+}
+function integralSuku(t){
+  if (t.kind === 'pow'){
+    if (t.p.eq(-1)) return {c: t.c, kind:'ln'};
+    const q = t.p.add(new Fr(1)); return {c: t.c.div(q), kind:'pow', p: q};
+  }
+  if (t.kind === 'sin') return {c: t.c.neg(), kind:'cos'};
+  if (t.kind === 'cos') return {c: t.c, kind:'sin'};
+  return {c: t.c, kind:'exp'};
+}
+const aturanTurunan = t => t.kind === 'pow' ? 'aturan pangkat: d/dx xⁿ = n·xⁿ⁻¹' :
+  t.kind === 'sin' ? 'd/dx sin x = cos x' : t.kind === 'cos' ? 'd/dx cos x = −sin x' : 'd/dx eˣ = eˣ';
+const aturanIntegral = t => t.kind === 'pow' ? (t.p.eq(-1) ? '∫ 1/x dx = ln|x|' : 'aturan pangkat: ∫ xⁿ dx = xⁿ⁺¹/(n+1)') :
+  t.kind === 'sin' ? '∫ sin x dx = −cos x' : t.kind === 'cos' ? '∫ cos x dx = sin x' : '∫ eˣ dx = eˣ';
+
+const TITIK = [-2.3, -1.7, -0.6, 0.35, 0.9, 1.4, 2.1, 3.2, 0.15, 4.4];
+// Apakah turunan dari "dasar" sama dengan "klaim" di banyak titik?
+function banding(dasar, klaim){
+  const baris = []; let valid = 0, cocok = 0;
+  for (const x of TITIK){
+    const hh = 1e-5 * (1 + Math.abs(x));
+    const d = (dasar(x + hh) - dasar(x - hh)) / (2 * hh), k = klaim(x);
+    if (!Number.isFinite(d) || !Number.isFinite(k)) continue;
+    const ok = Math.abs(d - k) <= 1e-4 * (1 + Math.abs(k));
+    valid++; if (ok) cocok++;
+    baris.push({x, d, k, ok});
+  }
+  return {valid, cocok, baris};
+}
+function simpson(f, a, b, n = 2000){
+  const hh = (b - a) / n; let s = f(a) + f(b);
+  for (let i = 1; i < n; i++) s += f(a + i * hh) * (i % 2 ? 4 : 2);
+  return s * hh / 3;
+}
+function tabelBanding(r, judulD, judulK){
+  return '<table class="tb"><tr><th>x</th><th>' + judulD + '</th><th>' + judulK + '</th><th></th></tr>' +
+    r.baris.slice(0, 5).map(b => '<tr><td>' + num(b.x) + '</td><td>' + num(Number(b.d.toPrecision(7))) + '</td><td>' + num(Number(b.k.toPrecision(7))) + '</td><td>' + (b.ok ? '✓' : '✗') + '</td></tr>').join('') + '</table>';
+}
+function hasilBanding(r, tabel, catatan = ''){
+  if (r.valid < 3) return kotak('salah', 'Rumusnya terdefinisi di terlalu sedikit titik uji, jadi belum bisa dicek.');
+  if (r.cocok === r.valid)
+    return kotak('benar', '<b>Benar.</b> Cocok di ' + r.valid + ' titik uji.' + catatan) + tabel;
+  return kotak('salah', '<b>Belum cocok.</b> Hanya ' + r.cocok + ' dari ' + r.valid + ' titik uji yang sesuai. Cek lagi.') + tabel;
+}
+
+function kalkulus(mode, fS, aS, bS, jwb){
+  let h = '', terms = null;
+  try { terms = gabung(sukuSimbolik(fS)); } catch (e) { if (!(e instanceof BentukTakDidukung)) throw e; }
+  const f = fx(fS);
+
+  if (mode === 'turunan'){
+    if (terms){
+      h += '<p>f(x) = ' + fmtSemua(sukuSimbolik(fS)) + '</p><ol>';
+      sukuSimbolik(fS).forEach(t => h += '<li>d/dx [' + fmtSuku(t, true) + '] = ' + fmtSemua(turunSuku(t)) + '<br><span class="kecil">' + aturanTurunan(t) + '</span></li>');
+      h += '</ol>' + kotak('info', 'f′(x) = <span class="tebal">' + fmtSemua(gabung(terms.flatMap(turunSuku))) + '</span>');
+    } else h += kotak('info', 'Langkah otomatis belum tersedia untuk bentuk ini, tapi jawabanmu tetap bisa dicek di bawah.');
+    if (jwb){
+      const g = fx(jwb);
+      const r = banding(f, g);
+      h += hasilBanding(r, tabelBanding(r, 'f′(x) hitungan', 'jawabanmu'), '');
+    }
+    return h;
+  }
+
+  if (mode === 'tak'){
+    if (terms){
+      const asli = sukuSimbolik(fS);
+      h += '<p>∫ ' + fmtSemua(asli) + ' dx</p><ol>';
+      asli.forEach(t => h += '<li>∫ ' + fmtSuku(t, true) + ' dx = ' + fmtSuku(integralSuku(t), true) + '<br><span class="kecil">' + aturanIntegral(t) + '</span></li>');
+      h += '</ol>' + kotak('info', 'F(x) = <span class="tebal">' + fmtSemua(gabung(terms.map(integralSuku))) + ' + C</span>');
+    } else h += kotak('info', 'Langkah otomatis belum tersedia untuk bentuk ini, tapi jawabanmu tetap bisa dicek di bawah.');
+    if (jwb){
+      const adaC = /\+c$/i.test(jwb.replace(/\s/g, ''));
+      const F = fx(jwb.replace(/\s/g, '').replace(/\+c$/i, ''));
+      const r = banding(F, f);
+      h += hasilBanding(r, tabelBanding(r, 'F′(x) jawabanmu', 'f(x) soal'),
+        adaC ? '' : ' <br>Jangan lupa menulis <b>+ C</b> di akhir jawaban integral tak tentu.');
+      if (/ln\(x\)/i.test(jwb)) h += '<p class="kecil">Catatan: titik x negatif dilewati. Penulisan yang tepat untuk ∫ 1/x dx adalah ln|x|, yaitu ln(abs(x)).</p>';
+    }
+    return h;
+  }
+
+  // integral tentu
+  const a = evalAngka(aS), b = evalAngka(bS);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) throw Error('Batas a dan b harus berupa angka');
+  const sim = simpson(f, a, b);
+  if (!Number.isFinite(sim)) throw Error('Fungsinya tidak terdefinisi di sebagian selang [a, b], jadi integralnya tidak bisa dihitung.');
+  let nilai = sim;
+  if (terms){
+    const rusuk = terms.some(t => (t.kind === 'pow' && t.p.val() <= -1));
+    if (rusuk && Math.min(a, b) <= 0 && Math.max(a, b) >= 0) throw Error('Integral ini melewati x = 0 yang tidak terdefinisi (integral tak wajar).');
+    const asli = sukuSimbolik(fS), anti = gabung(terms.map(integralSuku));
+    const Fa = evalSuku(anti, a), Fb = evalSuku(anti, b);
+    h += '<p>∫<sub>' + num(a) + '</sub>' + sup(num(b)) + ' ' + fmtSemua(asli) + ' dx</p><ol>' +
+      '<li>Cari antiturunan: F(x) = ' + fmtSemua(anti) + '</li>' +
+      '<li>Hitung F(b) − F(a) = F(' + num(b) + ') − F(' + num(a) + ')</li>' +
+      '<li>= ' + num(Fb) + ' − ' + (Fa < 0 ? '(' + num(Fa) + ')' : num(Fa)) + '</li></ol>';
+    nilai = Fb - Fa;
+  }
+  h += kotak('info', 'Nilai integral = <span class="tebal">' + num(nilai) + '</span>' +
+    (terms ? '' : '<br><span class="kecil">(dihitung dengan metode Simpson)</span>'));
+  if (jwb) h += cekAngka(jwb, [{label: 'nilai integral', v: nilai}]);
+  return h;
+}
+
+// =====================================================================
+// 4. GEOMETRI
+// =====================================================================
+const P = n => num(n);
+const BANGUN = {
+  'Persegi': {masuk:[['s','Panjang sisi (s)']], hit: v => [
+    ['Luas', 'L = s²', P(v.s) + '²', v.s ** 2],
+    ['Keliling', 'K = 4 × s', '4 × ' + P(v.s), 4 * v.s]]},
+  'Persegi panjang': {masuk:[['p','Panjang (p)'],['l','Lebar (l)']], hit: v => [
+    ['Luas', 'L = p × l', P(v.p) + ' × ' + P(v.l), v.p * v.l],
+    ['Keliling', 'K = 2(p + l)', '2(' + P(v.p) + ' + ' + P(v.l) + ')', 2 * (v.p + v.l)]]},
+  'Segitiga (alas dan tinggi)': {masuk:[['a','Alas (a)'],['t','Tinggi (t)']], hit: v => [
+    ['Luas', 'L = ½ × a × t', '½ × ' + P(v.a) + ' × ' + P(v.t), 0.5 * v.a * v.t]]},
+  'Segitiga (tiga sisi)': {masuk:[['a','Sisi a'],['b','Sisi b'],['c','Sisi c']], hit: v => {
+    if (v.a + v.b <= v.c || v.a + v.c <= v.b || v.b + v.c <= v.a) throw Error('Ketiga sisi itu tidak bisa membentuk segitiga (jumlah dua sisi harus lebih besar dari sisi ketiga).');
+    const s = (v.a + v.b + v.c) / 2;
+    return [
+      ['Keliling', 'K = a + b + c', P(v.a) + ' + ' + P(v.b) + ' + ' + P(v.c), v.a + v.b + v.c],
+      ['Luas (Heron)', 'L = √(s(s−a)(s−b)(s−c)), dengan s = K/2', '√(' + P(s) + '·' + P(s - v.a) + '·' + P(s - v.b) + '·' + P(s - v.c) + '), s = ' + P(s),
+        Math.sqrt(s * (s - v.a) * (s - v.b) * (s - v.c))]];}},
+  'Lingkaran': {masuk:[['r','Jari-jari (r)']], hit: v => [
+    ['Luas', 'L = π × r²', 'π × ' + P(v.r) + '²', Math.PI * v.r ** 2],
+    ['Keliling', 'K = 2 × π × r', '2 × π × ' + P(v.r), 2 * Math.PI * v.r]]},
+  'Trapesium': {masuk:[['a','Sisi sejajar a'],['b','Sisi sejajar b'],['t','Tinggi (t)']], hit: v => [
+    ['Luas', 'L = ½ × (a + b) × t', '½ × (' + P(v.a) + ' + ' + P(v.b) + ') × ' + P(v.t), 0.5 * (v.a + v.b) * v.t]]},
+  'Jajargenjang': {masuk:[['a','Alas (a)'],['t','Tinggi (t)']], hit: v => [
+    ['Luas', 'L = a × t', P(v.a) + ' × ' + P(v.t), v.a * v.t]]},
+  'Belah ketupat': {masuk:[['d1','Diagonal 1'],['d2','Diagonal 2']], hit: v => [
+    ['Luas', 'L = ½ × d₁ × d₂', '½ × ' + P(v.d1) + ' × ' + P(v.d2), 0.5 * v.d1 * v.d2]]},
+  'Kubus': {masuk:[['s','Panjang rusuk (s)']], hit: v => [
+    ['Volume', 'V = s³', P(v.s) + '³', v.s ** 3],
+    ['Luas permukaan', 'LP = 6 × s²', '6 × ' + P(v.s) + '²', 6 * v.s ** 2]]},
+  'Balok': {masuk:[['p','Panjang (p)'],['l','Lebar (l)'],['t','Tinggi (t)']], hit: v => [
+    ['Volume', 'V = p × l × t', P(v.p) + ' × ' + P(v.l) + ' × ' + P(v.t), v.p * v.l * v.t],
+    ['Luas permukaan', 'LP = 2(pl + pt + lt)', '2(' + P(v.p * v.l) + ' + ' + P(v.p * v.t) + ' + ' + P(v.l * v.t) + ')', 2 * (v.p * v.l + v.p * v.t + v.l * v.t)]]},
+  'Tabung': {masuk:[['r','Jari-jari (r)'],['t','Tinggi (t)']], hit: v => [
+    ['Volume', 'V = π × r² × t', 'π × ' + P(v.r) + '² × ' + P(v.t), Math.PI * v.r ** 2 * v.t],
+    ['Luas permukaan', 'LP = 2 × π × r × (r + t)', '2 × π × ' + P(v.r) + ' × (' + P(v.r) + ' + ' + P(v.t) + ')', 2 * Math.PI * v.r * (v.r + v.t)]]},
+  'Kerucut': {masuk:[['r','Jari-jari (r)'],['t','Tinggi (t)']], hit: v => {
+    const s = Math.sqrt(v.r ** 2 + v.t ** 2);
+    return [
+      ['Garis pelukis', 's = √(r² + t²)', '√(' + P(v.r) + '² + ' + P(v.t) + '²)', s],
+      ['Volume', 'V = ⅓ × π × r² × t', '⅓ × π × ' + P(v.r) + '² × ' + P(v.t), Math.PI * v.r ** 2 * v.t / 3],
+      ['Luas permukaan', 'LP = π × r × (r + s)', 'π × ' + P(v.r) + ' × (' + P(v.r) + ' + ' + P(s) + ')', Math.PI * v.r * (v.r + s)]];}},
+  'Bola': {masuk:[['r','Jari-jari (r)']], hit: v => [
+    ['Volume', 'V = 4/3 × π × r³', '4/3 × π × ' + P(v.r) + '³', 4 / 3 * Math.PI * v.r ** 3],
+    ['Luas permukaan', 'LP = 4 × π × r²', '4 × π × ' + P(v.r) + '²', 4 * Math.PI * v.r ** 2]]},
+  'Pythagoras (cari sisi miring)': {masuk:[['a','Sisi tegak a'],['b','Sisi tegak b']], hit: v => [
+    ['Sisi miring', 'c = √(a² + b²)', '√(' + P(v.a) + '² + ' + P(v.b) + '²)', Math.sqrt(v.a ** 2 + v.b ** 2)]]},
+  'Jarak dua titik': {bebas:true, masuk:[['x1','x₁'],['y1','y₁'],['x2','x₂'],['y2','y₂']], hit: v => [
+    ['Jarak', 'd = √((x₂−x₁)² + (y₂−y₁)²)', '√((' + P(v.x2) + ' − ' + (v.x1 < 0 ? '(' + P(v.x1) + ')' : P(v.x1)) + ')² + (' + P(v.y2) + ' − ' + (v.y1 < 0 ? '(' + P(v.y1) + ')' : P(v.y1)) + ')²)',
+      Math.hypot(v.x2 - v.x1, v.y2 - v.y1)]]}
+};
+function geometri(nama, nilaiTeks, jwb){
+  const B = BANGUN[nama], v = {};
+  B.masuk.forEach(([k, label]) => {
+    let x; try { x = evalAngka(nilaiTeks[k]); } catch (e) { throw Error(label + ': ' + e.message); }
+    if (!Number.isFinite(x)) throw Error(label + ' harus berupa angka');
+    if (!B.bebas && x <= 0) throw Error(label + ' harus lebih dari 0');
+    v[k] = x;
+  });
+  const hasil = B.hit(v);
+  let h = '<ul>' + hasil.map(([lbl, rumus, sub, val]) =>
+    '<li><b>' + lbl + '</b><br>' + rumus + '<br>= ' + sub + '<br>= <span class="tebal">' + num(val) + '</span></li>').join('') + '</ul>';
+  if (hasil.some(r => /π/.test(r[1]))) h += '<p class="kecil">π dihitung memakai 3,14159265… (bukan 22/7).</p>';
+  if (jwb) h += cekAngka(jwb, hasil.map(r => ({label: r[0].toLowerCase(), v: r[3]})));
+  return h;
+}
+
+// =====================================================================
+// 5. STATISTIKA
+// =====================================================================
+function statistik(arr, jwb){
+  const n = arr.length, s = [...arr].sort((a, b) => a - b);
+  const sum = arr.reduce((a, b) => a + b, 0), mean = sum / n;
+  const med = a => { const m = a.length; return m % 2 ? a[(m - 1) / 2] : (a[m / 2 - 1] + a[m / 2]) / 2; };
+  const cnt = new Map(); arr.forEach(v => cnt.set(v, (cnt.get(v) || 0) + 1));
+  const mx = Math.max(...cnt.values());
+  const modus = mx === 1 ? null : [...cnt].filter(([, c]) => c === mx).map(([v]) => v).sort((a, b) => a - b);
+  const bawah = s.slice(0, Math.floor(n / 2)), atas = s.slice(Math.ceil(n / 2));
+  const q1 = bawah.length ? med(bawah) : s[0], q3 = atas.length ? med(atas) : s[n - 1];
+  const ss = arr.reduce((a, v) => a + (v - mean) ** 2, 0);
+  const vp = ss / n, vs = n > 1 ? ss / (n - 1) : NaN;
+  let h = '<ol>' +
+    '<li>Data terurut: ' + s.map(num).join(', ') + '</li>' +
+    '<li><b>Rata-rata</b> = jumlah ÷ banyak data = ' + num(sum) + ' ÷ ' + n + ' = <span class="tebal">' + num(mean) + '</span></li>' +
+    '<li><b>Median</b> = <span class="tebal">' + num(med(s)) + '</span> <span class="kecil">(' + (n % 2 ? 'data tengah' : 'rata-rata dua data tengah') + ')</span></li>' +
+    '<li><b>Modus</b> = <span class="tebal">' + (modus ? modus.map(num).join(', ') : 'tidak ada') + '</span></li>' +
+    '<li><b>Jangkauan</b> = ' + num(s[n - 1]) + ' − ' + num(s[0]) + ' = <span class="tebal">' + num(s[n - 1] - s[0]) + '</span></li>' +
+    '<li><b>Q1</b> = ' + num(q1) + ', <b>Q3</b> = ' + num(q3) + ', jangkauan antarkuartil = ' + num(q3 - q1) + '</li>' +
+    '<li><b>Varians</b> = Σ(xᵢ − x̄)² ÷ N<br>Σ(xᵢ − x̄)² = ' + num(ss) +
+      '<br>Populasi (÷ ' + n + ') = <span class="tebal">' + num(vp) + '</span>' +
+      (n > 1 ? '<br>Sampel (÷ ' + (n - 1) + ') = <span class="tebal">' + num(vs) + '</span>' : '') + '</li>' +
+    '<li><b>Simpangan baku</b><br>Populasi = √' + num(vp) + ' = <span class="tebal">' + num(Math.sqrt(vp)) + '</span>' +
+      (n > 1 ? '<br>Sampel = √' + num(vs) + ' = <span class="tebal">' + num(Math.sqrt(vs)) + '</span>' : '') + '</li></ol>';
+  h += '<table class="tb"><tr><th>xᵢ</th><th>xᵢ − x̄</th><th>(xᵢ − x̄)²</th></tr>' +
+    arr.slice(0, 20).map(v => '<tr><td>' + num(v) + '</td><td>' + num(v - mean) + '</td><td>' + num((v - mean) ** 2) + '</td></tr>').join('') + '</table>';
+  if (n > 20) h += '<p class="kecil">(Tabel menampilkan 20 data pertama.)</p>';
+  if (jwb){
+    const k = [{label:'rata-rata', v:mean}, {label:'median', v:med(s)}, {label:'jangkauan', v:s[n-1]-s[0]}, {label:'Q1', v:q1}, {label:'Q3', v:q3},
+      {label:'varians populasi', v:vp}, {label:'simpangan baku populasi', v:Math.sqrt(vp)}];
+    if (modus) modus.forEach(m => k.push({label:'modus', v:m}));
+    if (n > 1){ k.push({label:'varians sampel', v:vs}, {label:'simpangan baku sampel', v:Math.sqrt(vs)}); }
+    h += cekAngka(jwb.replace(/^[^=]*=/, ''), k);
+  }
+  return h;
+}
+
+// =====================================================================
+// TAMPILAN (hanya jalan di browser)
+// =====================================================================
+if (typeof document !== 'undefined'){
+  const TAB = [['hitung','Hitung'],['linear','Aljabar Linear'],['kalkulus','Kalkulus'],['geo','Geometri'],['stat','Statistika']];
+  const nav = $('nav');
+  function bukaTab(id){
+    TAB.forEach(([k]) => { $('t-' + k).classList.toggle('aktif', k === id); });
+    [...nav.children].forEach(b => b.classList.toggle('aktif', b.dataset.id === id));
+    try { localStorage.setItem('kalkumat-tab', id); } catch (e) {}
+  }
+  TAB.forEach(([k, nama]) => {
+    const b = document.createElement('button'); b.textContent = nama; b.dataset.id = k;
+    b.onclick = () => bukaTab(k); nav.appendChild(b);
+  });
+
+  const jalankan = (outId, fn) => {
+    try { $(outId).innerHTML = fn(); } catch (e) { $(outId).innerHTML = galat(e); }
+  };
+
+  // --- Hitung ---
+  const soal = $('h-soal');
+  function pratinjau(){
+    try { $('h-prev').innerHTML = tulis(urai(pecah(soal.value))); } catch (e) { $('h-prev').textContent = '…'; }
+    $('h-out').innerHTML = '';
+  }
+  soal.oninput = pratinjau;
+  [['7',''],['8',''],['9',''],['(','op'],[')','op'],['4',''],['5',''],['6',''],['×','op'],['÷','op'],
+   ['1',''],['2',''],['3',''],['+','op'],['−','op'],['0',''],['.',''],['^','op'],['√','op'],['!','op'],
+   ['π','op'],['e','op'],['⌫',''],['C',''],['=','sama']].forEach(([k, kelas]) => {
+    const b = document.createElement('button'); b.textContent = k; b.className = kelas;
+    b.onclick = () => {
+      if (k === '=') return $('h-go').click();
+      if (k === 'C') soal.value = '';
+      else if (k === '⌫') soal.value = soal.value.slice(0, -1);
+      else soal.value += k;
+      pratinjau();
+    };
+    $('h-kbd').appendChild(b);
+  });
+  $('h-go').onclick = () => jalankan('h-out', () => {
+    const r = selesaikan(soal.value);
+    let h = '<ol>' + r.daftar.map(x => '<li>' + x + '</li>').join('') + '</ol>';
+    if ($('h-jwb').value.trim()) h += cekAngka($('h-jwb').value, [{label:'hasil hitungan', v:r.nilai}]);
+    return h;
+  });
+
+  // --- Aljabar linear ---
+  const aOp = $('a-op');
+  function aUbah(){
+    const o = aOp.value;
+    $('a-Bbox').style.display = (o === 'tambah' || o === 'kali') ? 'block' : 'none';
+    $('a-jbox').style.display = o === 'det' ? 'block' : 'none';
+    $('a-Albl').textContent = o === 'spl' ? 'Matriks gabungan [A | b] (kolom terakhir = ruas kanan)' : 'Matriks A';
+    $('a-out').innerHTML = '';
+  }
+  aOp.onchange = aUbah; aUbah();
+  $('a-go').onclick = () => jalankan('a-out', () => aljabarLinear(aOp.value, $('a-A').value, $('a-B').value, $('a-jwb').value.trim()));
+
+  // --- Kalkulus ---
+  const kMode = $('k-mode');
+  const CONTOH = {turunan: '3x^2+2x+1', tak: '3x^2+2x+1', tentu: 'x^2'};
+  const CONTOHJ = {turunan: 'Contoh: 6x+2', tak: 'Contoh: x^3+x^2+x+C', tentu: 'Contoh: 8/3'};
+  function kUbah(){
+    $('k-batas').style.display = kMode.value === 'tentu' ? 'flex' : 'none';
+    $('k-f').value = CONTOH[kMode.value]; $('k-jwb').placeholder = CONTOHJ[kMode.value];
+    $('k-jwb').value = ''; $('k-out').innerHTML = '';
+  }
+  kMode.onchange = kUbah; kUbah();
+  $('k-go').onclick = () => jalankan('k-out', () => kalkulus(kMode.value, $('k-f').value, $('k-a').value, $('k-b').value, $('k-jwb').value.trim()));
+
+  // --- Geometri ---
+  const gB = $('g-bangun');
+  Object.keys(BANGUN).forEach(n => { const o = document.createElement('option'); o.textContent = n; gB.appendChild(o); });
+  function gUbah(){
+    $('g-in').innerHTML = BANGUN[gB.value].masuk.map(([k, l]) =>
+      '<label for="g-' + k + '">' + l + '</label><input id="g-' + k + '" inputmode="decimal" autocomplete="off">').join('');
+    $('g-out').innerHTML = ''; $('g-jwb').value = '';
+  }
+  gB.onchange = gUbah; gUbah();
+  $('g-go').onclick = () => jalankan('g-out', () => {
+    const v = {}; BANGUN[gB.value].masuk.forEach(([k]) => v[k] = $('g-' + k).value);
+    return geometri(gB.value, v, $('g-jwb').value.trim());
+  });
+
+  // --- Statistika ---
+  $('s-go').onclick = () => jalankan('s-out', () => {
+    const arr = $('s-data').value.split(/[\s,;]+/).filter(Boolean).map(x => parseFr(x).val());
+    if (!arr.length) throw Error('Masukkan minimal satu angka');
+    if (arr.length > 500) throw Error('Maksimal 500 data');
+    return statistik(arr, $('s-jwb').value.trim());
+  });
+
+  let awal = 'hitung';
+  try { awal = localStorage.getItem('kalkumat-tab') || awal; } catch (e) {}
+  if (!TAB.some(([k]) => k === awal)) awal = 'hitung';
+  bukaTab(awal);
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
