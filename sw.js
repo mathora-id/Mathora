@@ -1,4 +1,4 @@
-const V = 'kalkumat-v1';
+const V = 'mathora-v1';
 const FILE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

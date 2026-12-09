@@ -798,7 +798,7 @@ if (typeof document !== 'undefined'){
   function bukaTab(id){
     TAB.forEach(([k]) => { $('t-' + k).classList.toggle('aktif', k === id); });
     [...nav.children].forEach(b => b.classList.toggle('aktif', b.dataset.id === id));
-    try { localStorage.setItem('kalkumat-tab', id); } catch (e) {}
+    try { localStorage.setItem('mathora-tab', id); } catch (e) {}
   }
   TAB.forEach(([k, nama]) => {
     const b = document.createElement('button'); b.textContent = nama; b.dataset.id = k;
@@ -883,7 +883,7 @@ if (typeof document !== 'undefined'){
   });
 
   let awal = 'hitung';
-  try { awal = localStorage.getItem('kalkumat-tab') || awal; } catch (e) {}
+  try { awal = localStorage.getItem('mathora-tab') || awal; } catch (e) {}
   if (!TAB.some(([k]) => k === awal)) awal = 'hitung';
   bukaTab(awal);
 

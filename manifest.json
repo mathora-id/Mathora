@@ -1,6 +1,6 @@
 {
-  "name": "KalkuMat - Kalkulator Matematika",
-  "short_name": "KalkuMat",
+  "name": "Mathora - Kalkulator Matematika",
+  "short_name": "Mathora",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0f1220",
